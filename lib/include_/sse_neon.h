@@ -172,8 +172,8 @@ static ALWAYS_INLINE __m128i _mm_madd_epi16(__m128i u, __m128i v) {
 //---------------------------------------------- Load -----------------------------------------------------------------------------
 #define _mm_loadl_epi64( _u64p_)                (__m128i)vcombine_s32(vld1_s32((int32_t const *)(_u64p_)), vcreate_s32(0))
 #define  mm_loadu_epi64p(_u64p_,_u_)            (__m128i)vld1q_lane_u64((uint64_t *)(_u64p_), (uint64x2_t)(_u_), 0)
-#define _mm_loadu_si128( _ip_)                  vld1q_u32(_ip_)
-#define _mm_load_si128(  _ip_)                  vld1q_u32(_ip_)
+#define _mm_loadu_si128( _ip_)                  vld1q_u32((uint32_t const *)(_ip_))
+#define _mm_load_si128(  _ip_)                  vld1q_u32((uint32_t const *)(_ip_))
 
 #define _mm_load_ps(     _ip_)	                (__m128)vld1q_f32((float32_t *)(_ip_))
 #define _mm_loadu_ps(    _ip_)	                (__m128)vld1q_f32((float32_t *)(_ip_))
@@ -182,7 +182,7 @@ static ALWAYS_INLINE __m128i _mm_madd_epi16(__m128i u, __m128i v) {
 #define _mm_loadh_pi(_v_,_ip_)	                (__m128)vcombine_f32((float32x2_t)vget_low_f32(_v_), (float32x2_t)vld1_f32((const float *)(_ip_)))
 //---------------------------------------------- Store ----------------------------------------------------------------------------
 #define _mm_storel_epi64(_ip_,_v_)              vst1q_lane_u64((uint64_t *)(_ip_), (uint64x2_t)(_v_), 0)
-#define _mm_storeu_si128(_ip_,_v_)              vst1q_u32((__m128i *)(_ip_), _v_)
+#define _mm_storeu_si128(_ip_,_v_)              vst1q_u32((uint32_t *)(_ip_), _v_)
 
 #define _mm_store_ps(    _ip_,_v_)              vst1q_f32(     (float32_t *)(_ip_), (float32x4_t)(_v_))
 #define _mm_storeu_ps(   _ip_,_v_)              vst1q_f32(     (float32_t *)(_ip_), (float32x4_t)(_v_))
@@ -232,7 +232,7 @@ static ALWAYS_INLINE uint16_t  mm_movemask_epu16(__m128i v) { const uint16x8_t m
 static ALWAYS_INLINE uint32_t  mm_movemask_epu32(__m128i v) { const uint32x4_t m = { 1, 1<<1, 1<<2, 1<<3 };                           return vaddvq_u32(vandq_u32((uint32x4_t)v, m)); }
 static ALWAYS_INLINE uint64_t  mm_movemask_epu64(__m128i v) { const uint64x2_t m = { 1, 1<<1 };                                       return vaddvq_u64(vandq_u64((uint64x2_t)v, m)); }
 
-static ALWAYS_INLINE uint64_t  mm_movemask4_epu8(__m128i v) { return vget_lane_u64(vreinterpret_u64_u8(vshrn_n_u16(vreinterpretq_u16_u8(v), 4)), 0); }
+static ALWAYS_INLINE uint64_t  mm_movemask4_epu8(__m128i v) { return vget_lane_u64(vreinterpret_u64_u8(vshrn_n_u16(vreinterpretq_u16_u32(v), 4)), 0); }
   #else
 static ALWAYS_INLINE uint32_t  mm_movemask_epu32(uint32x4_t v) { const uint32x4_t mask = {1,2,4,8}, av = vandq_u32(v, mask), xv = vextq_u32(av, av, 2), ov = vorrq_u32(av, xv); return vgetq_lane_u32(vorrq_u32(ov, vextq_u32(ov, ov, 3)), 0); }
   #endif
