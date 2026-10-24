@@ -1,20 +1,25 @@
-#if !(defined(__i386__) || defined(__x86_64__) || defined(_M_IX86) || defined(_M_X64))
-#error only x86/x64 builds are supported
+// x86 builds every function twice, with AVX2 and with SSE; other CPUs once, NEON where the compiler defines __ARM_NEON
+#if defined(__i386__) || defined(__x86_64__) || defined(_M_IX86) || defined(_M_X64)
+#define TURBOPFOR_X86 1
 #endif
 
 #if defined(__clang__)
 #define __RTMINTRIN_H // workaround for https://github.com/llvm/llvm-project/issues/95133
 #pragma clang diagnostic push
+#ifdef TURBOPFOR_X86
 #pragma clang attribute push (__attribute__((target("bmi,bmi2,lzcnt,avx2"))),apply_to = function)
+#endif
 #elif defined(__GNUC__)
 #pragma GCC diagnostic push
 #pragma GCC push_options
+#ifdef TURBOPFOR_X86
 #pragma GCC target("bmi,bmi2,lzcnt,avx2")
+#endif
 #endif
 
 #define __STDC_WANT_IEC_60559_TYPES_EXT__
 
-#if defined(__i386__) || defined(__x86_64__) || defined(_M_IX86) || defined(_M_X64)
+#ifdef TURBOPFOR_X86
 #define __SSE__ 1
 #define __SSE2__ 1
 #define __SSE3__ 1
@@ -34,7 +39,9 @@
 #include <string.h>
 #include <math.h>
 #include <float.h>
+#ifndef __APPLE__
 #include <malloc.h>
+#endif
 #if defined(_MSC_VER)
 #include <intrin.h>
 #endif
@@ -82,6 +89,7 @@ namespace
 {
 namespace ic
 {
+#ifdef TURBOPFOR_X86
 #define __AVX2__ 1
 #include "lib/bitpack.c"
 #include "lib/bitunpack.c"
@@ -91,6 +99,7 @@ namespace ic
 #include "lib/vp4d.c"
 
 #undef __AVX2__
+#endif
 #include "lib/bitpack.c"
 #include "lib/bitunpack.c"
 #include "lib/bitutil.c"
@@ -98,7 +107,9 @@ namespace ic
 #include "lib/vp4c.c"
 #include "lib/vp4d.c"
 
+#ifdef TURBOPFOR_X86
 #define __AVX2__ 1
+#endif
 #include "lib/bic.c"
 #include "lib/eliasfano.c"
 #include "lib/fp.c"
@@ -122,6 +133,7 @@ namespace ic
 
 extern "C"
 {
+#ifdef TURBOPFOR_X86
 size_t p4nenc256v32(uint32_t* in, size_t n, uint8_t* out)
 {
     return ic::p4nenc256v32(in, n, out);
@@ -130,6 +142,7 @@ size_t p4ndec256v32(const uint8_t* in, size_t n, uint32_t* out)
 {
     return ic::p4ndec256v32(in, n, out);
 }
+#endif
 uint32_t bitzenc32(uint32_t* in, unsigned n, uint32_t* out, uint32_t start, uint32_t mindelta)
 {
     return ic::bitzenc32(in, n, out, start, mindelta);
@@ -154,6 +167,7 @@ size_t p4nzdec32(const unsigned char* __restrict in, size_t n, uint32_t* __restr
 {
     return ic::p4nzdec32(in, n, out);
 }
+#ifdef TURBOPFOR_X86
 size_t p4nzenc256v32(uint32_t* __restrict in, size_t n, unsigned char* __restrict out)
 {
     return ic::p4nzenc256v32(in, n, out);
@@ -162,6 +176,8 @@ size_t p4nzdec256v32(const unsigned char* __restrict in, size_t n, uint32_t* __r
 {
     return ic::p4nzdec256v32(in, n, out);
 }
+#endif
+#if defined(TURBOPFOR_X86) || defined(__ARM_NEON)
 size_t bitnxpack128v32(uint32_t* __restrict in, size_t n, unsigned char* __restrict out)
 {
     return ic::bitnxpack128v32(in, n, out);
@@ -194,6 +210,8 @@ size_t v8nzdec128v32(unsigned char* __restrict in, size_t n, uint32_t* __restric
 {
     return ic::v8nzdec128v32(in, n, out);
 }
+#endif
+#ifdef TURBOPFOR_X86
 size_t v8nzenc256v32(uint32_t* __restrict in, size_t n, unsigned char* __restrict out)
 {
     return ic::v8nzenc256v32(in, n, out);
@@ -202,6 +220,7 @@ size_t v8nzdec256v32(unsigned char* __restrict in, size_t n, uint32_t* __restric
 {
     return ic::v8nzdec256v32(in, n, out);
 }
+#endif
 size_t vlccomp32x(const unsigned char* in, size_t inlen, unsigned char* out, size_t outlen, unsigned char* tmp, ic::codec_func enc)
 {
     return ic::vlccomp32x(in, inlen, out, outlen, tmp, enc);
@@ -222,7 +241,9 @@ size_t vhidecomp32x(const unsigned char* in, size_t inlen, unsigned char* out, s
 
 
 #ifdef __clang__
+#ifdef TURBOPFOR_X86
 #pragma clang attribute pop
+#endif
 #pragma clang diagnostic pop
 #elif defined(__GNUC__)
 #pragma GCC pop_options
