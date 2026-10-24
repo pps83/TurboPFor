@@ -131,7 +131,11 @@ static ALWAYS_INLINE unsigned ror32(unsigned x, int s) { return x >> s | x << (3
 #define clz32(_x_) __builtin_clz(_x_)    // 00000000 00000000 00000000 01000000 = 25
 
   #elif defined(_MSC_VER) //----------------------------------------------------
+    #if defined(_M_ARM64)
+#define __builtin_prefetch(x,a) __prefetch(x)
+    #else
 #define __builtin_prefetch(x,a) _mm_prefetch((const char*)(x), _MM_HINT_NTA)
+    #endif
 
 #define ALIGNED(t,v,n)  __declspec(align(n)) t v
 #define ALWAYS_INLINE   __forceinline
