@@ -51,11 +51,11 @@
 static ALWAYS_INLINE __m128i _mm_set_epi8(      uint8_t u15, uint8_t u14, uint8_t u13, uint8_t u12, uint8_t u11, uint8_t u10, uint8_t  u9, uint8_t  u8,
                                                 uint8_t  u7, uint8_t  u6, uint8_t  u5, uint8_t  u4,
                                                 uint8_t  u3, uint8_t  u2, uint8_t  u1, uint8_t  u0) {
-                                                  uint8_t  __attribute__((aligned(16))) u[16] = { u0,u1,u2,u3,u4,u5,u6,u7,u8,u9,u10,u11,u12,u13,u14,u15 };                       return (uint32x4_t)vld1q_u8( u); }
+                                                  ALIGNED(uint8_t, u[16], 16) = { u0,u1,u2,u3,u4,u5,u6,u7,u8,u9,u10,u11,u12,u13,u14,u15 };                       return (uint32x4_t)vld1q_u8( u); }
 static ALWAYS_INLINE __m128i _mm_set_epi16(     uint16_t u7, uint16_t u6, uint16_t u5, uint16_t u4,
-                                                uint16_t u3, uint16_t u2, uint16_t u1, uint16_t u0) { uint16_t __attribute__((aligned(16))) u[ 8] = { u0,u1,u2,u3,u4,u5,u6,u7 }; return (uint32x4_t)vld1q_u16(u); }
-static ALWAYS_INLINE __m128i _mm_set_epi32(     uint32_t u3, uint32_t u2, uint32_t u1, uint32_t u0) { uint32_t __attribute__((aligned(16))) u[ 4] = { u0,u1,u2,u3 };             return             vld1q_u32(u); }
-static ALWAYS_INLINE __m128i _mm_set_epi64x(    uint64_t u1, uint64_t u0) { uint64_t __attribute__((aligned(16))) u[ 2] = { u0,u1 };                                             return (uint32x4_t)vld1q_u64(u); }
+                                                uint16_t u3, uint16_t u2, uint16_t u1, uint16_t u0) { ALIGNED(uint16_t, u[ 8], 16) = { u0,u1,u2,u3,u4,u5,u6,u7 }; return (uint32x4_t)vld1q_u16(u); }
+static ALWAYS_INLINE __m128i _mm_set_epi32(     uint32_t u3, uint32_t u2, uint32_t u1, uint32_t u0) { ALIGNED(uint32_t, u[ 4], 16) = { u0,u1,u2,u3 };             return             vld1q_u32(u); }
+static ALWAYS_INLINE __m128i _mm_set_epi64x(    uint64_t u1, uint64_t u0) { ALIGNED(uint64_t, u[ 2], 16) = { u0,u1 };                                             return (uint32x4_t)vld1q_u64(u); }
   #endif
 
 #define _mm_setr_epi16(u7,u6,u5,u4,u3,u2,u1,u0) _mm_set_epi16( u0,u1,u2,u3,u4,u5,u6,u7)
@@ -220,17 +220,18 @@ static ALWAYS_INLINE __m128i _mm_madd_epi16(__m128i u, __m128i v) {
 #define _mm_packus_epi16(  _u_,_v_)             (__m128i)vcombine_u8(vqmovun_s16((int16x8_t)(_u_)), vqmovun_s16((int16x8_t)(_v_)))
 
 static ALWAYS_INLINE uint16_t _mm_movemask_epi8(__m128i v) {
-  const uint8x16_t __attribute__ ((aligned (16))) m = {1, 1<<1, 1<<2, 1<<3, 1<<4, 1<<5, 1<<6, 1<<7, 1, 1<<1, 1<<2, 1<<3, 1<<4, 1<<5, 1<<6, 1<<7};
+  static const uint8_t mb[16] = {1, 1<<1, 1<<2, 1<<3, 1<<4, 1<<5, 1<<6, 1<<7, 1, 1<<1, 1<<2, 1<<3, 1<<4, 1<<5, 1<<6, 1<<7};
+  const uint8x16_t m = vld1q_u8(mb);
   uint8x16_t mv = (uint8x16_t)vpaddlq_u32(vpaddlq_u16(vpaddlq_u8(vandq_u8(vcltq_s8((int8x16_t)v, vdupq_n_s8(0)), m))));
   return vgetq_lane_u8(mv, 8) << 8 | vgetq_lane_u8(mv, 0);
 }
 //-------- Neon movemask ------ All lanes must be 0 or -1 (=0xff, 0xffff or 0xffffffff)
-  #ifdef __aarch64__
-static ALWAYS_INLINE uint8_t   mm_movemask_epi8s(uint8x8_t sv) { const uint8x8_t  m = { 1, 1<<1, 1<<2, 1<<3, 1<<4, 1<< 5, 1<< 6, 1<<7 }; return vaddv_u8(  vand_u8(             sv, m)); } // short only ARM
+  #if defined(__aarch64__) || defined(_M_ARM64)
+static ALWAYS_INLINE uint8_t   mm_movemask_epi8s(uint8x8_t sv) { static const uint8_t  m[8] = { 1, 1<<1, 1<<2, 1<<3, 1<<4, 1<< 5, 1<< 6, 1<<7 }; return vaddv_u8(  vand_u8(             sv, vld1_u8(m))); } // short only ARM
 //static ALWAYS_INLINE uint16_t  mm_movemask_epu16(uint32x4_t v) { const uint16x8_t m = { 1, 1<<2, 1<<4, 1<<6, 1<<8, 1<<10, 1<<12, 1<<14}; return vaddvq_u16(vandq_u16((uint16x8_t)v, m)); }
-static ALWAYS_INLINE uint16_t  mm_movemask_epu16(__m128i v) { const uint16x8_t m = { 1, 1<<1, 1<<2, 1<<3, 1<<4, 1<< 5, 1<< 6, 1<<7 }; return vaddvq_u16(vandq_u16((uint16x8_t)v, m)); }
-static ALWAYS_INLINE uint32_t  mm_movemask_epu32(__m128i v) { const uint32x4_t m = { 1, 1<<1, 1<<2, 1<<3 };                           return vaddvq_u32(vandq_u32((uint32x4_t)v, m)); }
-static ALWAYS_INLINE uint64_t  mm_movemask_epu64(__m128i v) { const uint64x2_t m = { 1, 1<<1 };                                       return vaddvq_u64(vandq_u64((uint64x2_t)v, m)); }
+static ALWAYS_INLINE uint16_t  mm_movemask_epu16(__m128i v) { static const uint16_t m[8] = { 1, 1<<1, 1<<2, 1<<3, 1<<4, 1<< 5, 1<< 6, 1<<7 }; return vaddvq_u16(vandq_u16((uint16x8_t)v, vld1q_u16(m))); }
+static ALWAYS_INLINE uint32_t  mm_movemask_epu32(__m128i v) { static const uint32_t m[4] = { 1, 1<<1, 1<<2, 1<<3 };                           return vaddvq_u32(vandq_u32((uint32x4_t)v, vld1q_u32(m))); }
+static ALWAYS_INLINE uint64_t  mm_movemask_epu64(__m128i v) { static const uint64_t m[2] = { 1, 1<<1 };                                       return vaddvq_u64(vandq_u64((uint64x2_t)v, vld1q_u64(m))); }
 
 static ALWAYS_INLINE uint64_t  mm_movemask4_epu8(__m128i v) { return vget_lane_u64(vreinterpret_u64_u8(vshrn_n_u16(vreinterpretq_u16_u32(v), 4)), 0); }
   #else
@@ -240,7 +241,7 @@ static ALWAYS_INLINE uint32_t  mm_movemask_epu32(uint32x4_t v) { const uint32x4_
 #define _MM_SHUFFLE(_u3_,_u2_,_u1_,_u0_)        ((_u3_) << 6 | (_u2_) << 4 | (_u1_) << 2 | (_u0_))
 
 #define _mm_shuffle_epi8(_u_, _v_)              (__m128i)vqtbl1q_u8((uint8x16_t)(_u_), (uint8x16_t)(_v_))
-  #if defined(__aarch64__)
+  #if defined(__aarch64__) || defined(_M_ARM64)
 #define  mm_shuffle_nnnn_epi32(_v_,_m_)         (__m128i)vdupq_laneq_u32(_v_, _m_)
   #else
 #define  mm_shuffle_nnnn_epi32(_v_,_m_)         (__m128i)vdupq_n_u32(vgetq_lane_u32(_v_, _m_)
@@ -254,7 +255,12 @@ static ALWAYS_INLINE __m128i mm_shuffle_2031_epi32(__m128i v) { uint32x4_t   a =
 static ALWAYS_INLINE __m128i mm_shuffle_3120_epi32(__m128i v) {                                              uint32x2x2_t z = vtrn_u32(vget_low_u32(v), vget_high_u32(v)); return vcombine_u32(z.val[0], z.val[1]);}
   #endif
 
-  #if defined(USE_MACROS) || defined(__clang__)
+  #if defined(_MSC_VER) && !defined(__clang__) // no statement expressions, and lane numbers must be constants
+#define _mm_shuffle_epi32(_v_, _m_)             vsetq_lane_u32(vgetq_lane_u32(_v_, ((_m_) >> 6) & 0x3),\
+                                                vsetq_lane_u32(vgetq_lane_u32(_v_, ((_m_) >> 4) & 0x3),\
+                                                vsetq_lane_u32(vgetq_lane_u32(_v_, ((_m_) >> 2) & 0x3),\
+                                                   vmovq_n_u32(vgetq_lane_u32(_v_, (_m_)        & 0x3)), 1), 2), 3)
+  #elif defined(USE_MACROS) || defined(__clang__)
 #define _mm_shuffle_epi32(_v_, _m_)             ({ const uint32x4_t _av =_v_;\
                                                    uint32x4_t _v =    vmovq_n_u32(vgetq_lane_u32(_av, (_m_)        & 0x3));\
                                                               _v = vsetq_lane_u32(vgetq_lane_u32(_av, ((_m_) >> 2) & 0x3), _v, 1);\
