@@ -2,6 +2,10 @@
 #if defined(__i386__) || defined(__x86_64__) || defined(_M_IX86) || defined(_M_X64)
 #define TURBOPFOR_X86 1
 #endif
+// MSVC ARM64 has NEON but doesn't define __ARM_NEON
+#if defined(_MSC_VER) && defined(_M_ARM64) && !defined(__ARM_NEON)
+#define __ARM_NEON 1
+#endif
 
 #if defined(__clang__)
 #define __RTMINTRIN_H // workaround for https://github.com/llvm/llvm-project/issues/95133
