@@ -950,7 +950,7 @@ size_t vlccomp32x(const unsigned char *_in, size_t _inlen, unsigned char *out, s
   bitflushr(bw,br,bp);
   l = tmp_ - bp;
 
-  clen = enc(tmp, tp-tmp, op, outsize-4-l);                                     if(clen > 0xffffffff || op+clen+l >= out+_inlen) { memcpy(out,_in,_inlen); op = out+_inlen; goto e; }
+  clen = enc(tmp, tp-tmp, op, outsize-4-l);                                     if(clen == 0 || clen > 0xffffffff || op+clen+l >= out+_inlen) { memcpy(out,_in,_inlen); op = out+_inlen; goto e; }
   ctou32(out) = (unsigned)clen; op += clen;
   memmove(op, bp, l); op += l;
   e:return op - out;
@@ -963,7 +963,7 @@ size_t vlcdecomp32x(const unsigned char *in, size_t inlen, unsigned char *_out, 
   OUTDEC;
   bitddef(bw, br); bitdinir(bw,br,bp);
   unsigned clen = ctou32(ip-4);
-  dec(ip, clen, tmp, outlen);
+  if(dec(ip, clen, tmp, outlen) != outlen) return 0; // the encoder compressed one byte per integer
   for(; op != out+(outlen&~(2-1)); op+=2) {
     bitdnormr(bw,br,bp);
     bitvcget(bw,br,tp,bp,VLC_VN8,VLC_VB8, op[0]);
@@ -990,7 +990,7 @@ size_t vhicomp32x(const unsigned char *_in, size_t _inlen, unsigned char *out, s
   bitflushr(bw,br,bp);
   l = tmp_ - bp;
 
-  clen = enc(tmp, tp-tmp, op, outsize-4-l);                                      if(clen > 0xffffffff || op+clen+l >= out+_inlen) { memcpy(out,_in,_inlen); op = out+_inlen; goto e; }
+  clen = enc(tmp, tp-tmp, op, outsize-4-l);                                      if(clen == 0 || clen > 0xffffffff || op+clen+l >= out+_inlen) { memcpy(out,_in,_inlen); op = out+_inlen; goto e; }
   ctou32(out) = (unsigned)clen; op += clen;
   memmove(op, bp, l); op += l;
   e:return op - out;
@@ -1003,7 +1003,7 @@ size_t vhidecomp32x(const unsigned char *in, size_t inlen, unsigned char *_out, 
   OUTDEC;
   bitddef(bw, br); bitdinir(bw,br,bp);
   unsigned clen = ctou32(ip-4);
-  dec(ip, clen, tmp, outlen);
+  if(dec(ip, clen, tmp, outlen) != outlen) return 0; // the encoder compressed one byte per integer
   for(; op != out+(outlen&~(2-1)); op+=2) {
     bitdnormr(bw,br,bp);
     bithcget(bw,br,tp,bp,VHI_K,VHI_I,VHI_J, op[0]);

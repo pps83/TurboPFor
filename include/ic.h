@@ -1470,7 +1470,7 @@ unsigned char *vsdec16(unsigned char  *__restrict in, size_t n, unsigned short *
 unsigned char *vsdec32(unsigned char  *__restrict in, size_t n, unsigned       *__restrict out);
 unsigned char *vsdec64(unsigned char  *__restrict in, size_t n, uint64_t       *__restrict out);
 
-typedef size_t(*codec_func)(const void* in, size_t inlen, void* out, size_t outlen); // secondary compression function
+typedef size_t(*codec_func)(const void* in, size_t inlen, void* out, size_t outlen); // secondary compression function, returns the bytes written to out, 0 on failure
 
 //-- TurboVLC : Novel Variable Length Coding for large integers with exponent + mantissa ------------------------
 size_t   vlccomp32x(const unsigned char* in, size_t inlen, unsigned char* out, size_t outlen, unsigned char* tmp, codec_func enc);
